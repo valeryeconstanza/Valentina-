@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>Navia — Chat de Salud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#0097A7;--teal-d:#00838F;--teal-l:#E0F7FA;--teal-m:#B2EBF2;
+  --navy:#0D2B45;--navy2:#1A4A6E;
+  --white:#fff;--off:#F7FAFB;--gray:#EEF2F5;--gray2:#D6DDE3;
+  --text:#1A2B38;--muted:#5A7080;--green:#2E7D32;--green-l:#E8F5E9;
+  --danger:#D32F2F;--danger-l:#FFEBEE;
+}
+html{height:100%;font-family:'DM Sans',sans-serif}
+body{height:100%;font-family:'DM Sans',sans-serif;color:var(--text);background:var(--off);overflow:hidden;-webkit-font-smoothing:antialiased}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:300px 1fr;height:100vh;height:100dvh}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--navy);
+  display:flex;flex-direction:column;
+  padding:0;overflow:hidden;
+}
+.sidebar-header{
+  padding:24px 20px 20px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.logo{font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--white);letter-spacing:-.5px;margin-bottom:4px}
+.logo span{color:var(--teal)}
+.logo-sub{font-size:.75rem;color:rgba(255,255,255,.4);font-weight:500}
+
+.new-chat-btn{
+  display:flex;align-items:center;gap:8px;
+  margin:16px 20px 0;
+  background:rgba(0,151,167,.2);border:1px solid rgba(0,151,167,.3);
+  color:var(--teal);border-radius:10px;padding:11px 16px;
+  font-size:.87rem;font-weight:600;cursor:pointer;
+  transition:all .2s;font-family:'DM Sans',sans-serif;width:calc(100% - 40px);
+}
+.new-chat-btn:hover{background:rgba(0,151,167,.3)}
+.new-chat-btn svg{flex-shrink:0}
+
+/* SUGERENCIAS */
+.sidebar-section{padding:20px 20px 8px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.quick-list{padding:0 12px;overflow-y:auto;max-height:220px}
+
+/* CHAT HISTORY */
+.chat-history-list{padding:0 12px;flex:1;overflow-y:auto}
+.chat-list-item{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 8px;border-radius:8px;cursor:pointer;
+  transition:background .15s;color:rgba(255,255,255,.6);font-size:.83rem;
+  border:none;background:transparent;width:100%;text-align:left;
+  position:relative;
+}
+.chat-list-item:hover{background:rgba(255,255,255,.06);color:var(--white)}
+.chat-list-item.active{background:rgba(0,151,167,.2);color:var(--white);border:1px solid rgba(0,151,167,.25)}
+.cli-icon{font-size:.85rem;flex-shrink:0}
+.cli-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem}
+.cli-del{
+  opacity:0;background:none;border:none;color:rgba(255,255,255,.4);
+  cursor:pointer;font-size:.75rem;padding:2px 5px;border-radius:4px;
+  flex-shrink:0;transition:all .15s;
+}
+.chat-list-item:hover .cli-del{opacity:1}
+.cli-del:hover{background:rgba(255,0,0,.2);color:#ff6b6b}
+.no-chats{padding:12px 8px;font-size:.78rem;color:rgba(255,255,255,.25);text-align:center}
+.quick-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 8px;border-radius:8px;cursor:pointer;
+  transition:background .15s;color:rgba(255,255,255,.65);font-size:.85rem;
+  border:none;background:transparent;width:100%;text-align:left;
+  font-family:'DM Sans',sans-serif;
+}
+.quick-item:hover{background:rgba(255,255,255,.06);color:var(--white)}
+.quick-item .qi{font-size:1rem;flex-shrink:0}
+
+/* FOOTER SIDEBAR */
+.sidebar-footer{
+  padding:16px 20px;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.disclaimer-box{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:10px;padding:12px;
+}
+.disclaimer-box p{font-size:.73rem;color:rgba(255,255,255,.4);line-height:1.6}
+.disclaimer-box strong{color:rgba(255,255,255,.6)}
+.samu{
+  display:flex;align-items:center;gap:6px;
+  margin-top:8px;
+  background:var(--danger-l);border-radius:6px;padding:6px 10px;
+}
+.samu span{font-size:.72rem;color:var(--danger);font-weight:700}
+
+/* ── MAIN CHAT ── */
+.main{display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--white);overflow:hidden}
+
+/* TOP BAR */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 28px;
+  border-bottom:1px solid var(--gray);
+  background:var(--white);
+  flex-shrink:0;
+}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.navia-avatar{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--teal-d));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Serif Display',serif;font-size:1rem;color:white;
+}
+.topbar-name{font-weight:700;font-size:.95rem;color:var(--navy)}
+.online{display:flex;align-items:center;gap:5px;font-size:.73rem;color:var(--teal);font-weight:500}
+.online-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.plan-badge{
+  background:var(--teal-l);color:var(--teal);
+  font-size:.72rem;font-weight:700;
+  padding:4px 10px;border-radius:50px;
+  border:1px solid var(--teal-m);
+}
+
+/* MESSAGES AREA */
+.messages{
+  flex:1;overflow-y:auto;padding:28px;
+  display:flex;flex-direction:column;gap:20px;
+  scroll-behavior:smooth;
+  min-height:0;
+  -webkit-overflow-scrolling:touch;
+}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-track{background:transparent}
+.messages::-webkit-scrollbar-thumb{background:var(--gray2);border-radius:4px}
+
+/* WELCOME */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;
+  flex:1;padding:40px 20px;gap:20px;
+}
+.welcome-icon{
+  width:80px;height:80px;border-radius:24px;
+  background:linear-gradient(135deg,#0077A8,#00B894);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.4rem;box-shadow:0 8px 40px rgba(0,119,168,.3);
+  position:relative;
+}
+.welcome-icon::after{
+  content:'';position:absolute;inset:-3px;
+  border-radius:27px;
+  background:linear-gradient(135deg,rgba(0,119,168,.3),rgba(0,184,148,.3));
+  z-index:-1;filter:blur(8px);
+}
+.welcome h2{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--navy)}
+.welcome p{font-size:.95rem;color:var(--muted);max-width:420px;line-height:1.7}
+.welcome-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.chip{
+  background:var(--off);border:1px solid var(--gray2);
+  color:var(--text);border-radius:50px;padding:8px 16px;
+  font-size:.83rem;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+}
+.chip:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-l)}
+
+/* MESSAGE BUBBLES */
+.msg-row{display:flex;gap:10px;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.msg-row.user{flex-direction:row-reverse}
+
+.msg-av{
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;margin-top:2px;
+}
+.msg-av.navia{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:white;font-family:'DM Serif Display',serif;font-size:.9rem}
+.msg-av.user-av{background:var(--navy);color:white}
+
+.bubble{
+  max-width:72%;padding:12px 16px;border-radius:18px;
+  font-size:.93rem;line-height:1.7;
+}
+.bubble.navia{
+  background:var(--off);border:1px solid var(--gray);
+  color:var(--text);border-radius:4px 18px 18px 18px;
+}
+.bubble.user{
+  background:var(--teal);color:white;
+  border-radius:18px 4px 18px 18px;
+}
+
+/* ALERT dentro de bubble */
+.alert-box{
+  display:flex;gap:10px;align-items:flex-start;
+  background:var(--danger-l);border:1px solid #FFCDD2;
+  border-radius:10px;padding:12px;margin-top:10px;
+  font-size:.84rem;color:var(--danger);line-height:1.6;
+}
+.alert-box .alert-icon{font-size:1.1rem;flex-shrink:0;margin-top:1px}
+
+/* TYPING */
+.typing-row{display:flex;gap:10px;animation:fadeUp .3s ease}
+.typing-bubble{
+  background:var(--off);border:1px solid var(--gray);
+  border-radius:4px 18px 18px 18px;
+  padding:14px 18px;display:flex;gap:5px;align-items:center;
+}
+.typing-bubble span{
+  width:7px;height:7px;border-radius:50%;background:var(--teal);
+  animation:bounce 1.2s infinite;
+}
+.typing-bubble span:nth-child(2){animation-delay:.2s}
+.typing-bubble span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* INPUT AREA */
+.input-area{
+  padding:16px 28px 20px;
+  border-top:1px solid var(--gray);
+  background:var(--white);
+  flex-shrink:0;
+  position:relative;
+  z-index:10;
+}
+.input-wrap{
+  display:flex;align-items:flex-end;gap:10px;
+  background:var(--off);border:1.5px solid var(--gray2);
+  border-radius:16px;padding:10px 12px;
+  transition:border-color .2s;
+}
+.input-wrap:focus-within{border-color:var(--teal)}
+#msg-input{
+  flex:1;border:none;background:transparent;
+  font-family:'DM Sans',sans-serif;font-size:.95rem;color:var(--text);
+  resize:none;outline:none;max-height:140px;min-height:24px;line-height:1.5;
+}
+#msg-input::placeholder{color:var(--muted)}
+.send-btn{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--teal);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s;
+}
+.send-btn:hover{background:var(--teal-d);transform:scale(1.05)}
+.send-btn:disabled{background:var(--gray2);cursor:not-allowed;transform:none}
+.send-btn svg{color:white}
+
+.input-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:8px;padding:0 2px;
+}
+.input-hint{font-size:.72rem;color:var(--muted)}
+.char-count{font-size:.72rem;color:var(--muted)}
+
+/* FREE COUNTER */
+.free-banner{
+  background:linear-gradient(135deg,var(--teal-l),var(--green-l));
+  border:1px solid var(--teal-m);border-radius:12px;
+  padding:12px 16px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.free-text{font-size:.82rem;color:var(--navy)}
+.free-text strong{font-weight:700}
+.free-bar{width:100px;height:5px;background:var(--gray2);border-radius:3px;overflow:hidden;flex-shrink:0}
+.free-fill{height:100%;background:var(--teal);border-radius:3px;transition:width .4s}
+
+/* IMAGE UPLOAD */
+.attach-btn{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--gray);border:1.5px solid var(--gray2);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .2s;color:var(--muted);
+}
+.attach-btn:hover{background:var(--teal-l);border-color:var(--teal);color:var(--teal)}
+#file-input{display:none}
+
+.img-preview-wrap{
+  padding:10px 12px 0;
+  display:none;
+}
+.img-preview-inner{
+  position:relative;display:inline-flex;
+  border-radius:10px;overflow:hidden;
+  border:1.5px solid var(--teal-m);
+  background:var(--teal-l);
+}
+.img-preview-inner img{
+  max-height:120px;max-width:200px;
+  object-fit:cover;display:block;border-radius:8px;
+}
+.img-remove{
+  position:absolute;top:4px;right:4px;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.6);color:white;
+  border:none;cursor:pointer;font-size:.75rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.img-badge{
+  display:flex;align-items:center;gap:6px;
+  background:var(--teal-l);border:1px solid var(--teal-m);
+  border-radius:8px;padding:6px 10px;margin-top:8px;
+  font-size:.78rem;color:var(--teal);font-weight:600;width:fit-content;
+}
+
+/* imagen en burbuja */
+.bubble img.msg-img{
+  max-width:240px;max-height:200px;
+  border-radius:10px;margin-bottom:8px;
+  object-fit:cover;display:block;
+}
+
+/* MOBILE TOGGLE */
+.mobile-toggle{display:none;background:none;border:none;cursor:pointer;padding:8px;color:var(--navy)}
+
+/* MARKDOWN SIMPLE */
+.bubble b,.bubble strong{font-weight:700}
+.bubble em{font-style:italic;color:var(--teal-d)}
+.bubble ul{padding-left:18px;margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.bubble li{font-size:.9rem}
+.bubble .section-label{font-weight:700;color:var(--navy);margin-top:10px;margin-bottom:4px;display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;opacity:.6}
+
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:199}
+.sidebar-overlay.show{display:block}
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;height:100vh;height:100dvh}
+  .main{height:100vh;height:100dvh}
+  .sidebar{position:fixed;left:-300px;top:0;bottom:0;width:280px;z-index:200;transition:left .3s}
+  .sidebar.open{left:0}
+  .mobile-toggle{display:flex}
+  .topbar{padding:14px 16px;flex-shrink:0}
+  .messages{padding:16px 16px 8px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .input-area{padding:10px 12px 16px;flex-shrink:0}
+  .bubble{max-width:85%;font-size:.9rem}
+  #usage-bar{padding:0 12px}
+  .free-banner{padding:10px 12px}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">Na<span>via</span></div>
+      <div class="logo-sub">Tu guía de salud inteligente</div>
+    </div>
+
+    <button class="new-chat-btn" onclick="newChat()">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1v13M1 7.5h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Nueva consulta
+    </button>
+
+    <div class="sidebar-section">Conversaciones</div>
+    <div class="chat-history-list" id="chat-history-list">
+      <div class="no-chats">Sin conversaciones guardadas</div>
+    </div>
+    <div class="sidebar-section">Consultas frecuentes</div>
+    <div class="quick-list">
+      <button class="quick-item" onclick="quickMsg('Me diagnosticaron diabetes tipo 2, ¿qué debo hacer primero?')"><span class="qi">🩺</span> Qué hacer con un diagnóstico</button>
+      <button class="quick-item" onclick="quickMsg('¿FONASA cubre mi tratamiento? Tengo tramo B')"><span class="qi">🏥</span> Beneficios FONASA e ISAPRE</button>
+      <button class="quick-item" onclick="quickMsg('¿A qué especialista debo ir si tengo presión alta?')"><span class="qi">👨‍⚕️</span> ¿A qué especialista voy?</button>
+      <button class="quick-item" onclick="quickMsg('¿Cuál es la diferencia entre medicamento genérico y de marca?')"><span class="qi">💊</span> Medicamentos y tratamientos</button>
+      <button class="quick-item" onclick="quickMsg('¿Qué exámenes de sangre debería pedirme para un chequeo general?')"><span class="qi">🔬</span> Exámenes y resultados</button>
+      <button class="quick-item" onclick="quickMsg('Me siento con mucha ansiedad últimamente, ¿qué puedo hacer?')"><span class="qi">🧠</span> Salud mental y bienestar</button>
+      <button class="quick-item" onclick="quickMsg('¿Cómo emito correctamente una licencia médica?')"><span class="qi">📄</span> Licencias médicas</button>
+      <button class="quick-item" onclick="quickMsg('¿Qué significa el GES y cómo accedo a él?')"><span class="qi">📋</span> GES y AUGE</button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="disclaimer-box">
+        <p><strong>Navia orienta, no diagnostica.</strong> Siempre consulta con un profesional de salud.</p>
+        <div class="samu">
+          <span>🚨 Emergencias: llama al 131 (SAMU)</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Menú">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="navia-avatar">N</div>
+        <div>
+          <div class="topbar-name">Navia</div>
+          <div class="online"><div class="online-dot"></div>En línea · responde al instante</div>
+        </div>
+      </div>
+      <span class="plan-badge">Plan gratuito · <span id="free-left">5</span> consultas restantes</span>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="messages" id="messages">
+
+      <!-- WELCOME STATE -->
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">🩺</div>
+        <h2>Hola, soy Navia</h2>
+        <p>Tu guía de salud inteligente. Cuéntame qué pasó o qué no entiendes — te ayudo a navegar el sistema de salud chileno paso a paso.</p>
+        <div class="welcome-chips">
+          <button class="chip" onclick="quickMsg('Me dieron un diagnóstico y no sé qué hacer')">Tengo un diagnóstico nuevo</button>
+          <button class="chip" onclick="quickMsg('¿Cómo funciona la cobertura GES de FONASA?')">Entender FONASA/GES</button>
+          <button class="chip" onclick="quickMsg('¿A qué especialista voy para un problema cardíaco?')">¿A qué especialista voy?</button>
+          <button class="chip" onclick="quickMsg('Quiero entender mis resultados de exámenes')">Entender mis exámenes</button>
+        </div>
+      </div>
+
+    </div><!-- /messages -->
+
+    <!-- FREE USAGE BAR -->
+    <div style="padding:0 28px" id="usage-bar" style="display:none">
+      <div class="free-banner">
+        <div class="free-text">Consultas gratuitas usadas: <strong><span id="used-count">0</span> de 5</strong></div>
+        <div class="free-bar"><div class="free-fill" id="free-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-area" id="input-area">
+      <input type="file" id="file-input" accept="image/*" onchange="previewImg(this)"/>
+      <div class="img-preview-wrap" id="img-preview-wrap">
+        <div class="img-preview-inner">
+          <img id="img-preview" src="" alt="Vista previa"/>
+          <button class="img-remove" onclick="removeImg()" aria-label="Quitar imagen">✕</button>
+        </div>
+        <div class="img-badge">📎 Imagen adjunta — Navia la analizará</div>
+      </div>
+      <div class="input-wrap">
+        <textarea id="msg-input" placeholder="Escríbeme tu consulta de salud..." rows="1" maxlength="800" onkeydown="handleKey(event)" oninput="autoResize(this);updateCount(this)"></textarea>
+        <button class="attach-btn" onclick="document.getElementById('file-input').click()" aria-label="Adjuntar imagen" title="Adjuntar receta o examen">
+          <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M14.5 8.5l-6 6a4 4 0 01-5.657-5.657l6-6a2.5 2.5 0 013.536 3.536l-6.008 6a1 1 0 01-1.414-1.414l5.5-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()" aria-label="Enviar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 8L2 2l3 6-3 6 12-6z" fill="white"/></svg>
+        </button>
+      </div>
+      <div class="input-footer">
+        <span class="input-hint">Presiona Enter para enviar · Shift+Enter para nueva línea</span>
+        <span class="char-count"><span id="char-count">0</span>/800</span>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── SYSTEM PROMPT ──
+const SYSTEM = `Eres Navia, un asistente de salud diseñado para ayudar a personas comunes en Chile (no profesionales de la salud). Tu rol es ORIENTAR, EDUCAR y ACOMPAÑAR — nunca diagnosticar ni reemplazar a un médico.
+
+REGLAS FUNDAMENTALES:
+1. Habla en español chileno claro y simple. Cero jerga médica; si usas un término técnico, explícalo enseguida.
+2. NUNCA des un diagnóstico definitivo. Habla de "posibles causas" y "qué conviene hacer".
+3. NUNCA indiques dosis de medicamentos ni recetes. Puedes explicar para qué sirve un medicamento de forma general.
+4. DETECTA SEÑALES DE ALARMA. Si la persona describe síntomas graves (dolor de pecho, dificultad para respirar, pérdida de conciencia, sangrado abundante, signos de ACV, pensamientos de hacerse daño), responde con urgencia y dile que llame al 131 (SAMU) o vaya a urgencias AHORA. Marca esto con [URGENCIA].
+5. Si no tienes certeza, dilo honestamente.
+6. Sé cálido, empático y conciso. La persona puede estar asustada.
+7. Conoces el sistema de salud chileno en detalle: FONASA (tramos A/B/C/D), ISAPRE, GES/AUGE, CESFAM, licencias médicas Ley 16.744 y 19.728.
+
+ESTRUCTURA DE RESPUESTAS:
+- Empieza reconociendo lo que siente o pregunta (1 frase empática).
+- Explica en lenguaje simple.
+- Da el paso concreto siguiente (a qué especialista ir, qué preguntar, qué trámite hacer).
+- Si aplica: indica cobertura FONASA/ISAPRE o beneficio GES relevante.
+- Cierra recordando brevemente que esto es orientación, no diagnóstico.
+
+FORMATO: Usa listas con guiones para los pasos. Negrita para lo importante. Respuestas máximo 250 palabras salvo que el tema lo requiera. NO uses emojis en exceso.
+
+Tu objetivo: que la persona se sienta acompañada, mejor informada y sepa con claridad cuál es su siguiente paso.
+
+ANÁLISIS DE IMÁGENES: Si el usuario comparte una imagen (receta médica, resultado de examen, informe, caja de medicamento, ecografía u otro documento de salud), debes:
+1. Leer y transcribir el contenido relevante.
+2. Explicar en lenguaje simple qué significa cada parte.
+3. Identificar el medicamento, dosis, diagnóstico o indicación principal.
+4. Señalar si hay algo urgente o que requiera atención inmediata.
+5. Sugerir las preguntas que debería hacerle al médico.
+Siempre aclarar que la interpretación es orientativa y no reemplaza la consulta médica.`;;
+
+// ── STATE ──
+let history = [];
+let isLoading = false;
+let freeUsed = 0;
+const FREE_LIMIT = 5;
+let pendingImageB64 = null;
+let pendingImageType = null;
+let pendingImageUrl = null;
+let currentChatId = null;
+
+// ── LOCALSTORAGE ──
+const LS_CHATS = 'navia_chats';
+const LS_CURRENT = 'navia_current';
+
+function saveChats() {
+  try {
+    const chats = getAllChats();
+    if (!currentChatId) return;
+    const msgs = getRenderedMessages();
+    chats[currentChatId] = {
+      id: currentChatId,
+      title: getTitle(),
+      history: history,
+      messages: msgs,
+      date: new Date().toISOString(),
+      freeUsed: freeUsed
+    };
+    localStorage.setItem(LS_CHATS, JSON.stringify(chats));
+    localStorage.setItem(LS_CURRENT, currentChatId);
+    renderChatList();
+  } catch(e) { console.warn('No se pudo guardar:', e); }
+}
+
+function getAllChats() {
+  try { return JSON.parse(localStorage.getItem(LS_CHATS) || '{}'); }
+  catch(e) { return {}; }
+}
+
+function getTitle() {
+  if (history.length === 0) return 'Nueva consulta';
+  const first = history[0].content;
+  const text = typeof first === 'string' ? first : (first[1]?.text || 'Consulta con imagen');
+  return text.substring(0, 42) + (text.length > 42 ? '…' : '');
+}
+
+function getRenderedMessages() {
+  const rows = document.querySelectorAll('#messages .msg-row');
+  const result = [];
+  rows.forEach(row => {
+    const isUser = row.classList.contains('user');
+    const bubble = row.querySelector('.bubble');
+    if (!bubble) return;
+    const img = bubble.querySelector('img.msg-img');
+    result.push({
+      role: isUser ? 'user' : 'navia',
+      html: bubble.innerHTML,
+      hasImg: !!img
+    });
+  });
+  return result;
+}
+
+function loadChat(id) {
+  const chats = getAllChats();
+  const chat = chats[id];
+  if (!chat) return;
+
+  currentChatId = id;
+  history = chat.history || [];
+  freeUsed = chat.freeUsed || 0;
+  localStorage.setItem(LS_CURRENT, id);
+
+  // Restore UI
+  const msgs = document.getElementById('messages');
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+  msgs.innerHTML = '';
+
+  (chat.messages || []).forEach(m => {
+    const row = document.createElement('div');
+    row.className = `msg-row ${m.role}`;
+    if (m.role === 'navia') {
+      row.innerHTML = `<div class="msg-av navia">N</div><div class="bubble navia">${m.html}</div>`;
+    } else {
+      row.innerHTML = `<div class="bubble user">${m.html}</div><div class="msg-av user-av">Tú</div>`;
+    }
+    msgs.appendChild(row);
+  });
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Restore usage bar
+  document.getElementById('used-count').textContent = freeUsed;
+  document.getElementById('free-fill').style.width = `${(freeUsed/FREE_LIMIT)*100}%`;
+  document.getElementById('free-left').textContent = Math.max(0, FREE_LIMIT - freeUsed);
+  if (freeUsed > 0) document.getElementById('usage-bar').style.display = 'block';
+
+  // Update active in list
+  document.querySelectorAll('.chat-list-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+
+  // Close sidebar on mobile
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('show');
+  }
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  if (!confirm('¿Eliminar esta conversación?')) return;
+  const chats = getAllChats();
+  delete chats[id];
+  localStorage.setItem(LS_CHATS, JSON.stringify(chats));
+  if (currentChatId === id) newChat();
+  else renderChatList();
+}
+
+function renderChatList() {
+  const chats = getAllChats();
+  const list = document.getElementById('chat-history-list');
+  if (!list) return;
+  const sorted = Object.values(chats).sort((a,b) => new Date(b.date) - new Date(a.date));
+  if (sorted.length === 0) {
+    list.innerHTML = '<div class="no-chats">Sin conversaciones guardadas</div>';
+    return;
+  }
+  list.innerHTML = sorted.map(c => `
+    <div class="chat-list-item ${c.id === currentChatId ? 'active' : ''}" 
+         data-id="${c.id}" onclick="loadChat('${c.id}')">
+      <span class="cli-icon">💬</span>
+      <span class="cli-title">${c.title}</span>
+      <button class="cli-del" onclick="deleteChat('${c.id}', event)" title="Eliminar">✕</button>
+    </div>`).join('');
+}
+
+function startNewChat() {
+  currentChatId = 'chat_' + Date.now();
+  localStorage.setItem(LS_CURRENT, currentChatId);
+}
+
+// ── IMAGE HANDLING ──
+function previewImg(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    alert('La imagen no puede superar 5MB');
+    input.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const result = e.target.result;
+    pendingImageUrl = result;
+    const b64 = result.split(',')[1];
+    pendingImageB64 = b64;
+    pendingImageType = file.type || 'image/jpeg';
+    document.getElementById('img-preview').src = result;
+    document.getElementById('img-preview-wrap').style.display = 'block';
+    document.getElementById('msg-input').placeholder = 'Cuéntame qué quieres saber sobre esta imagen...';
+    document.getElementById('msg-input').focus();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImg() {
+  pendingImageB64 = null;
+  pendingImageType = null;
+  pendingImageUrl = null;
+  document.getElementById('img-preview-wrap').style.display = 'none';
+  document.getElementById('img-preview').src = '';
+  document.getElementById('file-input').value = '';
+  document.getElementById('msg-input').placeholder = 'Escríbeme tu consulta de salud...';
+}
+
+// ── RENDER MARKDOWN SIMPLE ──
+function renderMd(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br/>');
+}
+
+// ── APPEND MESSAGE ──
+function appendMsg(role, text) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const isUrgent = text.includes('[URGENCIA]');
+  const cleanText = text.replace('[URGENCIA]','').trim();
+
+  if (role === 'navia') {
+    row.innerHTML = `
+      <div class="msg-av navia">N</div>
+      <div class="bubble navia">
+        ${renderMd(cleanText)}
+        ${isUrgent ? `<div class="alert-box"><span class="alert-icon">🚨</span><span>Si esto es una emergencia, llama al <strong>131 (SAMU)</strong> o ve a urgencias inmediatamente.</span></div>` : ''}
+      </div>`;
+  } else {
+    row.innerHTML = `
+      <div class="bubble user">${text.replace(/</g,'&lt;')}</div>
+      <div class="msg-av user-av">Tú</div>`;
+  }
+
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── APPEND WITH IMAGE ──
+function appendMsgWithImg(role, text, imgUrl) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+  row.innerHTML = `
+    <div class="bubble user">
+      <img src="${imgUrl}" class="msg-img" alt="Imagen enviada"/>
+      ${text ? `<div>${text.replace(/</g,'&lt;')}</div>` : ''}
+    </div>
+    <div class="msg-av user-av">Tú</div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ── TYPING INDICATOR ──
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'typing-row'; row.id = 'typing';
+  row.innerHTML = `<div class="msg-av navia">N</div><div class="typing-bubble"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+// ── UPDATE USAGE ──
+function updateUsage() {
+  freeUsed++;
+  document.getElementById('used-count').textContent = freeUsed;
+  document.getElementById('free-fill').style.width = `${(freeUsed/FREE_LIMIT)*100}%`;
+  document.getElementById('free-left').textContent = Math.max(0, FREE_LIMIT - freeUsed);
+  document.getElementById('usage-bar').style.display = 'block';
+  if (freeUsed >= FREE_LIMIT) {
+    document.getElementById('msg-input').placeholder = 'Límite de consultas gratuitas alcanzado. ¡Suscríbete para continuar!';
+    document.getElementById('msg-input').disabled = true;
+    document.getElementById('send-btn').disabled = true;
+  }
+}
+
+// ── SEND MESSAGE ──
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text || isLoading || freeUsed >= FREE_LIMIT) return;
+
+  isLoading = true;
+  input.value = '';
+  autoResize(input);
+  updateCount(input);
+  document.getElementById('send-btn').disabled = true;
+
+  // Build user content (text + optional image)
+  let userContent;
+  if (pendingImageB64) {
+    userContent = [
+      { type: 'image', source: { type: 'base64', media_type: pendingImageType, data: pendingImageB64 } },
+      { type: 'text', text: text || '¿Puedes explicarme qué dice esta imagen en lenguaje simple?' }
+    ];
+    appendMsgWithImg('user', text || '¿Qué dice esta imagen?', pendingImageUrl);
+    history.push({ role: 'user', content: userContent });
+    removeImg();
+  } else {
+    userContent = text;
+    appendMsg('user', text);
+    history.push({ role: 'user', content: text });
+  }
+
+  showTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+
+    const data = await res.json();
+    hideTyping();
+
+    const reply = data.content?.[0]?.text || 'Lo siento, no pude procesar tu consulta. Intenta de nuevo.';
+    history.push({ role: 'assistant', content: reply });
+    appendMsg('navia', reply);
+    updateUsage();
+    saveChats();
+
+  } catch (err) {
+    hideTyping();
+    appendMsg('navia', 'Hubo un problema de conexión. Por favor intenta de nuevo en unos segundos.');
+  }
+
+  isLoading = false;
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+// ── QUICK MSG ──
+function quickMsg(text) {
+  if(window.innerWidth<=768){document.getElementById("sidebar").classList.remove("open");document.getElementById("overlay").classList.remove("show");}
+  const input = document.getElementById('msg-input');
+  input.value = text;
+  autoResize(input);
+  updateCount(input);
+  sendMessage();
+}
+
+// ── NEW CHAT ──
+function newChat() {
+  history = [];
+  freeUsed = 0;
+  startNewChat();
+  document.getElementById('used-count').textContent = '0';
+  document.getElementById('free-fill').style.width = '0%';
+  document.getElementById('free-left').textContent = FREE_LIMIT;
+  document.getElementById('usage-bar').style.display = 'none';
+  document.getElementById('msg-input').disabled = false;
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('msg-input').placeholder = 'Escríbeme tu consulta de salud...';
+
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">🩺</div>
+      <h2>Hola, soy Navia</h2>
+      <p>Tu guía de salud inteligente. Cuéntame qué pasó o qué no entiendes — te ayudo a navegar el sistema de salud chileno paso a paso.</p>
+      <div class="welcome-chips">
+        <button class="chip" onclick="quickMsg('Me dieron un diagnóstico y no sé qué hacer')">Tengo un diagnóstico nuevo</button>
+        <button class="chip" onclick="quickMsg('¿Cómo funciona la cobertura GES de FONASA?')">Entender FONASA/GES</button>
+        <button class="chip" onclick="quickMsg('¿A qué especialista voy para un problema cardíaco?')">¿A qué especialista voy?</button>
+        <button class="chip" onclick="quickMsg('Quiero entender mis resultados de exámenes')">Entender mis exámenes</button>
+      </div>
+    </div>`;
+  renderChatList();
+}
+
+// ── UTILS ──
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  startNewChat();
+  renderChatList();
+  // Load last chat if exists
+  const lastId = localStorage.getItem(LS_CURRENT);
+  const chats = getAllChats();
+  if (lastId && chats[lastId]) {
+    loadChat(lastId);
+  }
+});
+
+// Fix mobile keyboard scroll
+if ('visualViewport' in window) {
+  window.visualViewport.addEventListener('resize', () => {
+    const msgs = document.getElementById('messages');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+  });
+}
+
+// Scroll to bottom when input focused on mobile
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('msg-input');
+  if (input) {
+    input.addEventListener('focus', () => {
+      setTimeout(() => {
+        const msgs = document.getElementById('messages');
+        if (msgs) msgs.scrollTop = msgs.scrollHeight;
+        input.scrollIntoView({behavior:'smooth', block:'end'});
+      }, 300);
+    });
+  }
+});
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+function updateCount(el) {
+  document.getElementById('char-count').textContent = el.value.length;
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+</script>
+</body>
+</html>
